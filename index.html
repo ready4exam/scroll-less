@@ -774,6 +774,35 @@
       line-height: 1.6;
     }
 
+    /* Dynamic State Selection in SOS Modal */
+    .sos-selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .sos-selector-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .sos-selector-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-h);
+      color: var(--text);
+    }
+
     /* Interactive SOS Steps */
     .sos-interactive {
       background: rgba(255, 255, 255, 0.02);
@@ -795,6 +824,58 @@
       font-size: 15px;
       color: var(--text);
       min-height: 48px;
+      margin-bottom: 16px;
+    }
+
+    /* Interactive Somatic Guide Elements */
+    .sos-pacer-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(255, 107, 107, 0.15);
+      border: 3px solid var(--accent-2);
+      margin: 16px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: var(--accent-2);
+      transition: transform 1s ease-in-out;
+    }
+
+    .sos-pacer-circle.expand {
+      transform: scale(1.4);
+      background: rgba(139, 92, 246, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sos-checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .sos-check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-2);
+      transition: all 0.2s;
+    }
+
+    .sos-check-item.checked {
+      border-color: var(--accent);
+      background: rgba(139, 92, 246, 0.1);
+      color: #fff;
     }
 
     /* Suggestion Form Section */
@@ -923,6 +1004,26 @@
       color: var(--accent);
     }
   </style>
+
+  <!-- AppBuilder runtime monitor -->
+  <script>
+    window.onerror = function(msg, src, line, col, err) {
+      try {
+        fetch('http://localhost:3000/api/telemetry/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appPath: window.location.pathname,
+            errorMsg: msg,
+            source: src,
+            line: line,
+            stackTrace: err ? err.stack : ''
+          })
+        });
+      } catch (_) {}
+      return true; // suppress visual error overlay
+    };
+  </script>
 
   <!-- AppBuilder runtime monitor -->
   <script>
@@ -1088,7 +1189,7 @@
     </div>
   </section>
 
-  <!-- Suggest a Task Section (Interactive Form with Validation) -->
+  <!-- Suggest a Task Section -->
   <section class="suggest-section">
     <div class="container">
       <div class="card suggest-card animate">
@@ -1137,16 +1238,35 @@
         <i class="fa-solid fa-kit-medical"></i>
       </div>
       <h3 class="sos-title">Emergency Scroll-Stopper</h3>
-      <p class="sos-text">You caught yourself scrolling. That is a huge win! Take a breath and focus on this 1-minute grounding exercise instead.</p>
       
-      <div class="sos-interactive">
-        <div class="sos-step-title" id="sosStepTitle">Step 1: Grounding</div>
-        <div class="sos-instruction" id="sosInstruction">Inhale deeply for 4 seconds, hold for 4, and release for 4.</div>
+      <!-- Initial State Selector View -->
+      <div id="sosStateSelector">
+        <p class="sos-text">You caught yourself scrolling. That is a huge win! What are you experiencing right now?</p>
+        <div class="sos-selector-group">
+          <button class="sos-selector-btn" data-type="doomscroll">
+            <i class="fa-solid fa-rotate-right" style="color: #ff6b6b;"></i> Stuck in a Doomscroll Loop
+          </button>
+          <button class="sos-selector-btn" data-type="anxiety">
+            <i class="fa-solid fa-heart-pulse" style="color: #a855f7;"></i> Feeling High Anxiety / Stress
+          </button>
+          <button class="sos-selector-btn" data-type="brainfog">
+            <i class="fa-solid fa-smog" style="color: #06b6d4;"></i> Brain Fog & Low Focus
+          </button>
+        </div>
       </div>
 
-      <div class="action-group">
-        <button class="btn" id="sosNextBtn">Next Grounding Step</button>
-        <button class="btn btn-ghost" id="sosActionDoneBtn">I'm Ready to Put My Phone Down</button>
+      <!-- Active Grounding Interface View -->
+      <div id="sosActiveInterface" style="display: none;">
+        <div class="sos-interactive">
+          <div class="sos-step-title" id="sosStepTitle">Step 1</div>
+          <div class="sos-instruction" id="sosInstruction">Loading grounding steps...</div>
+          <div id="sosDynamicContainer"></div>
+        </div>
+
+        <div class="action-group">
+          <button class="btn" id="sosNextBtn">Next Grounding Step</button>
+          <button class="btn btn-ghost" id="sosActionDoneBtn">I'm Ready to Put My Phone Down</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1253,14 +1373,6 @@
       }
     ];
 
-    // --- EMERGENCY SOS GROUNDING EXERCISES ---
-    const SOS_STEPS = [
-      { title: "Box Breathing", text: "Inhale slowly for 4 seconds... Hold for 4... Exhale for 4... Hold empty for 4. Repeat once." },
-      { title: "The 5-4-3-2-1 Method", text: "Name 5 things you can see around you right now, out loud or in your head." },
-      { title: "Physical Release", text: "Clench your fists as hard as you can for 5 seconds, then release them completely. Let your shoulders drop." },
-      { title: "The Horizon Shift", text: "Stand up, stretch your hands high above your head, and look out of the nearest window for 15 seconds." }
-    ];
-
     // --- STATE MANAGEMENT ---
     let state = {
       streak: 0,
@@ -1271,7 +1383,8 @@
       currentTaskCheckedSteps: [],
       lastTaskAssignedDate: null,
       lastTaskCompletedDate: null,
-      sosStepIndex: 0
+      sosStepIndex: 0,
+      sosActiveSteps: []
     };
 
     // --- DOM ELEMENTS ---
@@ -1306,8 +1419,11 @@
     const sosTrigger = document.getElementById('sosTrigger');
     const sosModal = document.getElementById('sosModal');
     const sosClose = document.getElementById('sosClose');
+    const sosStateSelector = document.getElementById('sosStateSelector');
+    const sosActiveInterface = document.getElementById('sosActiveInterface');
     const sosStepTitle = document.getElementById('sosStepTitle');
     const sosInstruction = document.getElementById('sosInstruction');
+    const sosDynamicContainer = document.getElementById('sosDynamicContainer');
     const sosNextBtn = document.getElementById('sosNextBtn');
     const sosActionDoneBtn = document.getElementById('sosActionDoneBtn');
     
@@ -1470,11 +1586,9 @@
 
     // --- STREAK & LEVEL CALCULATOR ---
     function calculateStreak() {
-      // Basic consecutive days calculation
       const today = new Date();
       today.setHours(0,0,0,0);
       
-      // Sort history desc
       const sortedHistory = [...state.completedHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
       if (sortedHistory.length === 0) {
         state.streak = 0;
@@ -1484,7 +1598,6 @@
       let currentStreak = 0;
       let checkDate = today;
 
-      // If they haven't completed today's task yet, check if they completed yesterday's
       const completedToday = sortedHistory.some(h => h.date === getTodayDateString());
       if (!completedToday) {
         const yesterday = new Date(today);
@@ -1498,7 +1611,7 @@
 
         if (itemDateStr === checkDateStr) {
           currentStreak++;
-          checkDate.setDate(checkDate.getDate() - 1); // move back 1 day
+          checkDate.setDate(checkDate.getDate() - 1);
         } else {
           break;
         }
@@ -1519,15 +1632,12 @@
     function updateDashboard() {
       calculateStreak();
       
-      // Nav Stats
       streakCount.textContent = state.streak;
       
-      // Stats Panel
       statStreak.textContent = `${state.streak} Day${state.streak !== 1 ? 's' : ''}`;
       statTotal.textContent = `${state.totalCompleted} Task${state.totalCompleted !== 1 ? 's' : ''}`;
       statLevel.textContent = getMindfulnessLevel(state.totalCompleted);
 
-      // Render History
       historyList.innerHTML = '';
       historyCount.textContent = `${state.completedHistory.length} entry${state.completedHistory.length !== 1 ? 'ies' : ''}`;
 
@@ -1541,7 +1651,6 @@
         return;
       }
 
-      // Render history items sorted by date descending
       const sorted = [...state.completedHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
       
       sorted.forEach(item => {
@@ -1583,29 +1692,196 @@
       setInterval(updateTimers, 1000);
     }
 
-    // --- INTERACTIVE SOS SYSTEM ---
-    function openSOSModal() {
+    // --- ADVANCED FUNCTION: DYNAMIC SOS GROUNDING SYSTEM ---
+    let activeInterval = null;
+
+    function generateDynamicSOS(stateType) {
       state.sosStepIndex = 0;
+      clearInterval(activeInterval);
+      sosDynamicContainer.innerHTML = '';
+
+      if (stateType === 'doomscroll') {
+        state.sosActiveSteps = [
+          {
+            title: "Physical Disconnect",
+            text: "Place your phone face down on a flat surface right now.",
+            type: "action",
+            actionText: "I have placed it face down"
+          },
+          {
+            title: "The Sensory Check",
+            text: "Acknowledge 3 items in the room that are completely non-digital.",
+            type: "sensory",
+            items: ["Item 1: Soft or textured surface", "Item 2: Something natural/green", "Item 3: A solid boundary/wall"]
+          },
+          {
+            title: "The Reset Stand",
+            text: "Stand up and stretch your arms up high to reset your physiological posture.",
+            type: "action",
+            actionText: "Stretched and standing"
+          }
+        ];
+      } else if (stateType === 'anxiety') {
+        state.sosActiveSteps = [
+          {
+            title: "Visual Box Breathing",
+            text: "Follow the visual indicator below. Inhale deeply as it expands, hold, then exhale as it shrinks.",
+            type: "timer",
+            duration: 16, // 4-4-4-4 pattern
+            pattern: "breathing"
+          },
+          {
+            title: "Muscle De-escalation",
+            text: "Clench both fists tightly for 5 seconds... then drop your shoulders and release.",
+            type: "timer",
+            duration: 8,
+            pattern: "clench"
+          },
+          {
+            title: "Grounding Focus",
+            text: "Press your bare feet firmly into the floor. Feel the solid weight of gravity supporting you.",
+            type: "action",
+            actionText: "I feel grounded"
+          }
+        ];
+      } else if (stateType === 'brainfog') {
+        state.sosActiveSteps = [
+          {
+            title: "Rapid Sensory Scan",
+            text: "Acknowledge these sensory inputs to bring your focus back to the present.",
+            type: "sensory",
+            items: ["Locate 1 distant sound", "Touch something cold", "Name 1 scent or clean breath"]
+          },
+          {
+            title: "Oxygen Intake Boost",
+            text: "Take 3 rapid, deep breaths filling your lungs completely, then exhale with a sigh.",
+            type: "action",
+            actionText: "Done with 3 deep breaths"
+          },
+          {
+            title: "Focus Target",
+            text: "Stare at a single non-moving point on the wall for 10 seconds without looking away.",
+            type: "timer",
+            duration: 10,
+            pattern: "stare"
+          }
+        ];
+      }
+
+      // Transition Views
+      sosStateSelector.style.display = 'none';
+      sosActiveInterface.style.display = 'block';
       updateSOSStep();
+    }
+
+    function updateSOSStep() {
+      clearInterval(activeInterval);
+      sosDynamicContainer.innerHTML = '';
+      
+      const step = state.sosActiveSteps[state.sosStepIndex];
+      sosStepTitle.textContent = `Step ${state.sosStepIndex + 1}: ${step.title}`;
+      sosInstruction.textContent = step.text;
+
+      // Handle next button disabled state initially for sensory
+      if (step.type === 'sensory') {
+        sosNextBtn.disabled = true;
+        const listDiv = document.createElement('div');
+        listDiv.className = 'sos-checklist';
+        
+        step.items.forEach((itemText, i) => {
+          const checkItem = document.createElement('div');
+          checkItem.className = 'sos-check-item';
+          checkItem.innerHTML = `<i class="fa-regular fa-square"></i> <span>${itemText}</span>`;
+          
+          checkItem.addEventListener('click', () => {
+            checkItem.classList.toggle('checked');
+            const icon = checkItem.querySelector('i');
+            if (checkItem.classList.contains('checked')) {
+              icon.className = 'fa-solid fa-square-check';
+              icon.style.color = 'var(--accent)';
+            } else {
+              icon.className = 'fa-regular fa-square';
+              icon.style.color = 'inherit';
+            }
+            
+            // Check if all checked
+            const allChecked = listDiv.querySelectorAll('.sos-check-item.checked').length === step.items.length;
+            sosNextBtn.disabled = !allChecked;
+          });
+          listDiv.appendChild(checkItem);
+        });
+        sosDynamicContainer.appendChild(listDiv);
+
+      } else if (step.type === 'timer') {
+        sosNextBtn.disabled = true;
+        const pacer = document.createElement('div');
+        pacer.className = 'sos-pacer-circle';
+        pacer.textContent = step.duration;
+        sosDynamicContainer.appendChild(pacer);
+
+        let count = step.duration;
+        
+        if (step.pattern === 'breathing') {
+          pacer.classList.add('expand');
+          pacer.textContent = "Inhale";
+        }
+
+        activeInterval = setInterval(() => {
+          count--;
+          if (step.pattern === 'breathing') {
+            if (count > 12) { pacer.textContent = "Inhale"; pacer.classList.add('expand'); }
+            else if (count > 8) { pacer.textContent = "Hold"; }
+            else if (count > 4) { pacer.textContent = "Exhale"; pacer.classList.remove('expand'); }
+            else if (count > 0) { pacer.textContent = "Hold"; }
+          } else {
+            pacer.textContent = count;
+          }
+
+          if (count <= 0) {
+            clearInterval(activeInterval);
+            pacer.textContent = "Done";
+            pacer.classList.remove('expand');
+            sosNextBtn.disabled = false;
+          }
+        }, 1000);
+
+      } else if (step.type === 'action') {
+        sosNextBtn.disabled = true;
+        const actionBtn = document.createElement('button');
+        actionBtn.className = 'btn btn-ghost';
+        actionBtn.style.marginTop = '10px';
+        actionBtn.innerHTML = `<i class="fa-solid fa-check"></i> ${step.actionText}`;
+        
+        actionBtn.addEventListener('click', () => {
+          actionBtn.classList.remove('btn-ghost');
+          actionBtn.style.background = 'var(--accent)';
+          actionBtn.style.color = '#fff';
+          sosNextBtn.disabled = false;
+        });
+        
+        sosDynamicContainer.appendChild(actionBtn);
+      }
+
+      // Setup button visibility
+      if (state.sosStepIndex === state.sosActiveSteps.length - 1) {
+        sosNextBtn.style.display = 'none';
+      } else {
+        sosNextBtn.style.display = 'inline-flex';
+      }
+    }
+
+    function openSOSModal() {
+      clearInterval(activeInterval);
+      sosStateSelector.style.display = 'block';
+      sosActiveInterface.style.display = 'none';
       sosModal.style.display = 'flex';
       document.body.style.overflow = 'hidden';
     }
 
     function closeSOSModal() {
+      clearInterval(activeInterval);
       sosModal.style.display = 'none';
       document.body.style.overflow = 'auto';
-    }
-
-    function updateSOSStep() {
-      const step = SOS_STEPS[state.sosStepIndex];
-      sosStepTitle.textContent = `Step ${state.sosStepIndex + 1}: ${step.title}`;
-      sosInstruction.textContent = step.text;
-
-      if (state.sosStepIndex === SOS_STEPS.length - 1) {
-        sosNextBtn.style.display = 'none';
-      } else {
-        sosNextBtn.style.display = 'inline-flex';
-      }
     }
 
     // --- TOAST NOTIFICATIONS ---
@@ -1626,7 +1902,6 @@
         state.currentTaskCompleted = true;
         state.totalCompleted++;
         
-        // Add to history if not already there
         const todayString = getTodayDateString();
         const exists = state.completedHistory.some(h => h.date === todayString && h.title === state.currentTask.title);
         
@@ -1652,7 +1927,6 @@
         const todayString = getTodayDateString();
         const reflectionVal = reflectionText.value.trim();
         
-        // Update reflection in state history
         const index = state.completedHistory.findIndex(h => h.date === todayString && h.title === state.currentTask.title);
         if (index > -1) {
           state.completedHistory[index].reflection = reflectionVal;
@@ -1663,7 +1937,7 @@
         }
       });
 
-      // Suggestion Form Submit (Interactive Validation)
+      // Suggestion Form Submit
       suggestionForm.addEventListener('submit', (e) => {
         e.preventDefault();
         
@@ -1676,7 +1950,6 @@
           return;
         }
 
-        // Simulate submission success (saving to a simulated community submissions stack)
         showToast("Suggestion submitted to community review! Thank you 🌟");
         suggestionForm.reset();
       });
@@ -1685,8 +1958,16 @@
       sosTrigger.addEventListener('click', openSOSModal);
       sosClose.addEventListener('click', closeSOSModal);
       
+      // Bind State Selectors inside SOS modal
+      document.querySelectorAll('.sos-selector-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const type = btn.getAttribute('data-type');
+          generateDynamicSOS(type);
+        });
+      });
+
       sosNextBtn.addEventListener('click', () => {
-        if (state.sosStepIndex < SOS_STEPS.length - 1) {
+        if (state.sosStepIndex < state.sosActiveSteps.length - 1) {
           state.sosStepIndex++;
           updateSOSStep();
         }
@@ -1699,19 +1980,17 @@
 
       // Dev Mode Bypass (Simulate Tomorrow)
       devBypassBtn.addEventListener('click', () => {
-        // Mock a different day
         const mockTomorrow = new Date();
         mockTomorrow.setDate(mockTomorrow.getDate() + 1);
         const nextDayStr = formatDateString(mockTomorrow);
         
-        // Rotate current task randomly
         const remainingTasks = TASK_POOL.filter(t => t.id !== state.currentTask.id);
         const nextTask = remainingTasks[Math.floor(Math.random() * remainingTasks.length)];
         
         state.currentTask = nextTask;
         state.currentTaskCompleted = false;
         state.currentTaskCheckedSteps = [];
-        state.lastTaskAssignedDate = nextDayStr; // force assign date forward
+        state.lastTaskAssignedDate = nextDayStr;
         
         saveState();
         renderTask();
