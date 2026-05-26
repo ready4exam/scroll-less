@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScrollLess — Escape the Loop, One Day at a Time</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg: #09070f;
+      --bg-2: #120e24;
+      --surface: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-h: rgba(255, 255, 255, 0.18);
+      --text: #f3f1f6;
+      --text-2: #a29db8;
+      --text-3: #6b6584;
+      
+      /* Playful Reset: Vibrant Purple & Coral */
+      --accent: #8b5cf6;
+      --accent-rgb: 139, 92, 246;
+      --accent-2: #ff6b6b;
+      --accent-2-rgb: 255, 107, 107;
+      --grad: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      --grad-reverse: linear-gradient(135deg, var(--accent-2) 0%, var(--accent) 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-3);
+    }
+
+    /* Common Typography */
+    h1, h2, h3, h4 {
+      font-family: 'Sora', sans-serif;
+      font-weight: 800;
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Header Nav */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 7, 15, 0.7);
+      transition: all 0.3s ease;
+    }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 80px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Sora', sans-serif;
+      font-size: 22px;
+      font-weight: 900;
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+
+    .logo i {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-stats {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .streak-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 107, 107, 0.15);
+      border: 1px solid rgba(255, 107, 107, 0.3);
+      color: var(--accent-2);
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 4px 15px rgba(255, 107, 107, 0.1);
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 140px 24px 80px;
+      background: radial-gradient(circle at 50% 10%, rgba(139, 92, 246, 0.18) 0%, transparent 60%),
+                  radial-gradient(circle at 80% 80%, rgba(255, 107, 107, 0.12) 0%, transparent 50%),
+                  linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
+    }
+
+    /* Floating Orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(100px);
+      opacity: 0.22;
+      animation: floatOrb 12s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 450px;
+      height: 450px;
+      background: var(--accent);
+      top: -100px;
+      left: -50px;
+    }
+    .orb-2 {
+      width: 350px;
+      height: 350px;
+      background: var(--accent-2);
+      bottom: -50px;
+      right: -50px;
+      animation-delay: -4s;
+    }
+    .orb-3 {
+      width: 250px;
+      height: 250px;
+      background: #a855f7;
+      top: 35%;
+      left: 60%;
+      animation-delay: -8s;
+    }
+
+    @keyframes floatOrb {
+      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+      50% { transform: translateY(-30px) scale(1.08) rotate(180deg); }
+    }
+
+    .hero-content {
+      width: 100%;
+      max-width: 900px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .headline {
+      font-size: clamp(38px, 6vw, 68px);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #fff 20%, var(--accent) 60%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+
+    .subheadline {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-2);
+      max-width: 600px;
+      margin-bottom: 40px;
+      font-weight: 400;
+    }
+
+    /* Glassmorphism Cards */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 1px 0 rgba(255,255,255,0.05) inset;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease, border-color 0.3s ease;
+      width: 100%;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-h);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 0 1px var(--border-h);
+    }
+
+    /* Daily Task Card Specifics */
+    .task-card {
+      max-width: 680px;
+      margin: 0 auto;
+      border-top: 5px solid var(--accent);
+    }
+
+    .task-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      color: #c084fc;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .task-title {
+      font-size: clamp(24px, 4vw, 32px);
+      line-height: 1.2;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .task-desc {
+      font-size: 16px;
+      color: var(--text-2);
+      margin-bottom: 28px;
+    }
+
+    /* Interactive Subtasks */
+    .subtasks-container {
+      margin-bottom: 32px;
+    }
+
+    .subtask-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .subtask-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .subtask-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--text-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+      color: white;
+      font-size: 12px;
+    }
+
+    .subtask-item.completed .subtask-checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .subtask-item.completed .subtask-text {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    .subtask-text {
+      font-size: 15px;
+      color: var(--text-2);
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--grad);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.5);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      box-shadow: none;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-h);
+      color: var(--text);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .btn-danger {
+      background: var(--accent-2);
+      box-shadow: 0 8px 24px rgba(255, 107, 107, 0.35);
+    }
+
+    .btn-danger:hover {
+      box-shadow: 0 12px 30px rgba(255, 107, 107, 0.5);
+    }
+
+    /* Action group */
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Completed State Screen */
+    .completed-state {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .completed-state h3 {
+      font-size: 28px;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+
+    .completed-state p {
+      color: var(--text-2);
+      margin-bottom: 24px;
+    }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(139, 92, 246, 0.15);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 24px;
+      border: 2px solid var(--accent);
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* Reflection Form */
+    .reflection-form {
+      margin-top: 24px;
+      text-align: left;
+    }
+
+    .reflection-form label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+      height: 100px;
+      margin-bottom: 16px;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+    }
+
+    /* Timer section */
+    .timer-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 16px;
+    }
+
+    .timer-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-3);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .timer-digits {
+      font-family: 'Sora', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent-2);
+    }
+
+    /* Interactive SOS Button */
+    .sos-trigger {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--grad-reverse);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 50px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+      border: none;
+      font-family: inherit;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .sos-trigger:hover {
+      transform: translateY(-5px) scale(1.03);
+      box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6);
+    }
+
+    .sos-trigger i {
+      font-size: 18px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    /* Stats & History Section */
+    .dashboard-section {
+      padding: 80px 0;
+      background-color: var(--bg-2);
+      border-top: 1px solid var(--border);
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 4vw, 40px);
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #fff 30%, var(--text-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .section-desc {
+      color: var(--text-2);
+      font-size: 16px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 900px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr 2fr;
+      }
+    }
+
+    /* Stats Panel */
+    .stats-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .stat-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: var(--accent);
+    }
+
+    .stat-box:nth-child(2) .stat-icon {
+      background: rgba(255, 107, 107, 0.1);
+      border: 1px solid rgba(255, 107, 107, 0.2);
+      color: var(--accent-2);
+    }
+
+    .stat-info h4 {
+      font-size: 14px;
+      color: var(--text-2);
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* History Timeline */
+    .history-card {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 8px;
+    }
+
+    .history-item {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      transition: all 0.2s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--border-h);
+      background: rgba(255,255,255,0.04);
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .history-date {
+      color: var(--text-3);
+      font-weight: 600;
+    }
+
+    .history-category {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 8px;
+      border-radius: 10px;
+      color: var(--text-2);
+    }
+
+    .history-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .history-reflection {
+      font-size: 14px;
+      color: var(--text-2);
+      font-style: italic;
+      border-left: 2px solid var(--accent);
+      padding-left: 10px;
+      margin-top: 8px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-3);
+    }
+
+    .empty-state i {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state p {
+      font-size: 15px;
+      max-width: 250px;
+      margin: 0 auto;
+    }
+
+    /* SOS Modal Overlay */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(9, 7, 15, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      max-width: 500px;
+      width: 100%;
+      padding: 40px;
+      position: relative;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.6);
+      animation: modalScale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes modalScale {
+      from { transform: scale(0.9) translateY(20px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: none;
+      border: none;
+      color: var(--text-3);
+      font-size: 20px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+    }
+
+    .sos-icon {
+      font-size: 48px;
+      color: var(--accent-2);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .sos-title {
+      font-size: 24px;
+      color: #fff;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .sos-text {
+      color: var(--text-2);
+      text-align: center;
+      margin-bottom: 28px;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    /* Interactive SOS Steps */
+    .sos-interactive {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .sos-step-title {
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+    }
+
+    .sos-instruction {
+      font-size: 15px;
+      color: var(--text);
+      min-height: 48px;
+    }
+
+    /* Suggestion Form Section */
+    .suggest-section {
+      padding: 80px 0;
+      background: linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 100%);
+    }
+
+    .suggest-card {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    @media (min-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .full-width {
+        grid-column: span 2;
+      }
+    }
+
+    select {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg fill='white' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+    }
+
+    /* Entrance Animations */
+    .animate {
+      opacity: 0;
+      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Notification Toast */
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: var(--accent);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      z-index: 2000;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      text-align: center;
+      background-color: var(--bg);
+      color: var(--text-3);
+      font-size: 14px;
+    }
+
+    footer a {
+      color: var(--text-2);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover {
+      color: var(--accent);
+    }
+
+    /* Debug button to force-rotate tasks (for testing) */
+    .dev-bypass {
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--text-3);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      cursor: pointer;
+      margin-top: 24px;
+      transition: all 0.2s;
+    }
+    .dev-bypass:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+
+  <!-- AppBuilder runtime monitor -->
+  <script>
+    window.onerror = function(msg, src, line, col, err) {
+      try {
+        fetch('http://localhost:3000/api/telemetry/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appPath: window.location.pathname,
+            errorMsg: msg,
+            source: src,
+            line: line,
+            stackTrace: err ? err.stack : ''
+          })
+        });
+      } catch (_) {}
+      return true; // suppress visual error overlay
+    };
+  </script>
+</head>
+<body>
+
+  <!-- Floating Ambient Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="#" class="logo">
+        <i class="fa-solid fa-compass"></i> ScrollLess
+      </a>
+      <div class="nav-stats">
+        <div class="streak-badge" id="navStreak">
+          <i class="fa-solid fa-fire"></i> <span id="streakCount">0</span> Day Streak
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section & Daily Task -->
+  <section class="hero">
+    <div class="container hero-content">
+      <div class="animate">
+        <h1 class="headline">Tame the Scroll.</h1>
+        <p class="subheadline">We replace your dopamine-draining feeds with one single, mindful, offline task every day. Just one. Can you do it?</p>
+      </div>
+
+      <!-- Main Daily Task Card -->
+      <div class="card task-card animate delay-1" id="mainTaskCard">
+        <!-- Active Task State -->
+        <div id="activeTaskView">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <span class="task-badge" id="taskCategory">Mindful Reset</span>
+            <div class="timer-container" style="margin-top: 0; align-items: flex-end;">
+              <span class="timer-label">Resets In</span>
+              <span class="timer-digits" id="countdownTimer">--:--:--</span>
+            </div>
+          </div>
+          <h2 class="task-title" id="taskTitle">Loading your mindful mission...</h2>
+          <p class="task-desc" id="taskDesc">Take a breath while we prepare today's micro-adventure.</p>
+          
+          <div class="subtasks-container" id="subtasksList">
+            <!-- Dynamic Subtasks -->
+          </div>
+
+          <div class="action-group">
+            <button class="btn" id="completeTaskBtn" disabled>
+              <i class="fa-solid fa-circle-check"></i> Complete Daily Task
+            </button>
+            <p style="text-align: center; font-size: 12px; color: var(--text-3); margin-top: 8px;">
+              Check off all steps above to unlock completion!
+            </p>
+          </div>
+        </div>
+
+        <!-- Completed Task State -->
+        <div id="completedTaskView" class="completed-state">
+          <div class="success-icon">
+            <i class="fa-solid fa-seedling"></i>
+          </div>
+          <h3>Mission Accomplished!</h3>
+          <p>You chose present-moment awareness over infinite scrolling today. Your future self thanks you.</p>
+          
+          <div class="reflection-form">
+            <label for="reflectionText">Reflect on today's experience (optional):</label>
+            <textarea id="reflectionText" placeholder="How did this feel compared to scrolling? What did you notice?"></textarea>
+            <button class="btn" id="saveReflectionBtn">
+              <i class="fa-solid fa-bookmark"></i> Save & Lock Reflection
+            </button>
+          </div>
+
+          <div class="timer-container" style="margin-top: 32px;">
+            <span class="timer-label">Next Daily Task Unlocks In</span>
+            <span class="timer-digits" id="countdownTimerCompleted">--:--:--</span>
+          </div>
+        </div>
+
+        <!-- Dev Bypass Tool -->
+        <button class="dev-bypass" id="devBypassBtn">
+          <i class="fa-solid fa-rotate"></i> Dev Mode: Simulate Next Day's Task
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats & History Section -->
+  <section class="dashboard-section" id="dashboard">
+    <div class="container">
+      <div class="section-header animate">
+        <h2 class="section-title">Your Wellness Dashboard</h2>
+        <p class="section-desc">Track your offline journeys and watch your streak grow as you reclaim your focus.</p>
+      </div>
+
+      <div class="dashboard-grid">
+        <!-- Sidebar Stats -->
+        <div class="stats-panel animate delay-1">
+          <div class="stat-box">
+            <div class="stat-icon">
+              <i class="fa-solid fa-fire-flame-curved"></i>
+            </div>
+            <div class="stat-info">
+              <h4>Current Streak</h4>
+              <div class="stat-value" id="statStreak">0 Days</div>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-icon">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <div class="stat-info">
+              <h4>Total Completed</h4>
+              <div class="stat-value" id="statTotal">0 Tasks</div>
+            </div>
+          </div>
+
+          <div class="stat-box">
+            <div class="stat-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.2);">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="stat-info">
+              <h4>Mindfulness Level</h4>
+              <div class="stat-value" id="statLevel" style="font-size: 20px;">Scroll Novice</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Timeline -->
+        <div class="card history-card animate delay-2">
+          <div class="history-header">
+            <h3 style="font-size: 20px; color: #fff;">Journey History</h3>
+            <span id="historyCount" style="color: var(--text-3); font-size: 14px; font-weight: 600;">0 entries</span>
+          </div>
+
+          <div class="history-list" id="historyList">
+            <!-- Dynamic History Items -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Suggest a Task Section (Interactive Form with Validation) -->
+  <section class="suggest-section">
+    <div class="container">
+      <div class="card suggest-card animate">
+        <h3 style="font-size: 24px; color: #fff; margin-bottom: 8px;">Suggest a Mindful Task</h3>
+        <p style="color: var(--text-2); font-size: 14px;">Have a favorite micro-habit that breaks the scroll cycle? Submit it to help expand our community wisdom pool!</p>
+        
+        <form id="suggestionForm" class="form-grid">
+          <div>
+            <label style="display:block; font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:600;">Task Title</label>
+            <input type="text" id="suggestTitle" placeholder="e.g., The 3-Breath Reset" required>
+          </div>
+          <div>
+            <label style="display:block; font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:600;">Category</label>
+            <select id="suggestCategory" required>
+              <option value="Physical Reset">Physical Reset</option>
+              <option value="Mindful Check-in">Mindful Check-in</option>
+              <option value="Digital Cleanse">Digital Cleanse</option>
+              <option value="Creative Spark">Creative Spark</option>
+              <option value="Social Connection">Social Connection</option>
+            </select>
+          </div>
+          <div class="full-width">
+            <label style="display:block; font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:600;">Description (Explain the steps clearly)</label>
+            <textarea id="suggestDesc" placeholder="Describe the task steps. What should the user focus on instead of their phone?" required></textarea>
+          </div>
+          <div class="full-width">
+            <button type="submit" class="btn">
+              <i class="fa-solid fa-paper-plane"></i> Submit Suggestion
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Emergency SOS Scroll-Stopper Button -->
+  <button class="sos-trigger" id="sosTrigger">
+    <i class="fa-solid fa-triangle-exclamation"></i> Emergency Scroll-Stopper
+  </button>
+
+  <!-- SOS Modal -->
+  <div class="modal-overlay" id="sosModal">
+    <div class="modal">
+      <button class="modal-close" id="sosClose"><i class="fa-solid fa-xmark"></i></button>
+      <div class="sos-icon">
+        <i class="fa-solid fa-kit-medical"></i>
+      </div>
+      <h3 class="sos-title">Emergency Scroll-Stopper</h3>
+      <p class="sos-text">You caught yourself scrolling. That is a huge win! Take a breath and focus on this 1-minute grounding exercise instead.</p>
+      
+      <div class="sos-interactive">
+        <div class="sos-step-title" id="sosStepTitle">Step 1: Grounding</div>
+        <div class="sos-instruction" id="sosInstruction">Inhale deeply for 4 seconds, hold for 4, and release for 4.</div>
+      </div>
+
+      <div class="action-group">
+        <button class="btn" id="sosNextBtn">Next Grounding Step</button>
+        <button class="btn btn-ghost" id="sosActionDoneBtn">I'm Ready to Put My Phone Down</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div class="toast" id="toast">
+    <i class="fa-solid fa-circle-check"></i> <span id="toastMessage">Success!</span>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2024 ScrollLess. Designed to reclaim your focus. <a href="#">Privacy Policy</a> | <a href="#">Terms of Presence</a></p>
+    </div>
+  </footer>
+
+  <!-- JavaScript App Logic -->
+  <script>
+    // --- TASK DATABASE ---
+    const TASK_POOL = [
+      {
+        id: 1,
+        title: "The 20-20-20 Vision Reset",
+        category: "Physical Reset",
+        desc: "Protect your eyes and mind from fatigue. Follow these physical steps now.",
+        subtasks: [
+          "Look at an object at least 20 feet away.",
+          "Stare at it steadily for 20 seconds.",
+          "Blink slowly 10 times to rehydrate your eyes.",
+          "Roll your shoulders backwards 5 times."
+        ]
+      },
+      {
+        id: 2,
+        title: "The Tactile Environment Check-in",
+        category: "Mindful Check-in",
+        desc: "Ground yourself in the physical room you are currently sitting or standing in.",
+        subtasks: [
+          "Touch 3 different physical textures near you (e.g., wood, fabric, metal).",
+          "Acknowledge the temperature of each object.",
+          "Identify 2 distinct sounds in your current environment.",
+          "Take 1 deep breath, noticing any scent in the air."
+        ]
+      },
+      {
+        id: 3,
+        title: "The Digital Dusting",
+        category: "Digital Cleanse",
+        desc: "Take control of your digital space instead of letting algorithms control you.",
+        subtasks: [
+          "Open your favorite social app or email inbox.",
+          "Unfollow 3 accounts or unsubscribe from 3 newsletters that cause stress.",
+          "Turn off non-human notifications (news alerts, app games, shopping apps).",
+          "Close all unused tabs on your mobile browser."
+        ]
+      },
+      {
+        id: 4,
+        title: "Analog Doodle Exploration",
+        category: "Creative Spark",
+        desc: "Re-engage your brain's physical coordination with a simple tactile exercise.",
+        subtasks: [
+          "Find any scrap piece of paper and a pen/pencil.",
+          "Draw a single continuous line without lifting the pen for 60 seconds.",
+          "Do not try to draw anything specific—just let the pen glide.",
+          "Recycle or keep your masterpiece when done."
+        ]
+      },
+      {
+        id: 5,
+        title: "The Hydration Ritual",
+        category: "Physical Reset",
+        desc: "Transform a routine physical action into a high-awareness reset point.",
+        subtasks: [
+          "Fill a glass with fresh, cool water.",
+          "Hold the glass in both hands and feel the temperature.",
+          "Drink it slowly, focusing entirely on the sensation of swallowing.",
+          "Express silent gratitude for clean, accessible water."
+        ]
+      },
+      {
+        id: 6,
+        title: "The Out-of-Sight Challenge",
+        category: "Digital Cleanse",
+        desc: "Create physical distance between yourself and your device.",
+        subtasks: [
+          "Stand up and walk to another room or area.",
+          "Leave your phone face-down on a flat surface.",
+          "Walk away and complete a basic chore (wash a dish, wipe a counter, water a plant).",
+          "Stay separated from your phone for at least 5 minutes."
+        ]
+      },
+      {
+        id: 7,
+        title: "The Appreciation Outpost",
+        category: "Social Connection",
+        desc: "Direct your social energy toward a real human instead of passive feeds.",
+        subtasks: [
+          "Think of someone who helped you or made you smile recently.",
+          "Send them a short, unexpected text of gratitude.",
+          "Do not expect a prompt reply—just put the message out there.",
+          "Notice how sending appreciation makes your chest feel."
+        ]
+      }
+    ];
+
+    // --- EMERGENCY SOS GROUNDING EXERCISES ---
+    const SOS_STEPS = [
+      { title: "Box Breathing", text: "Inhale slowly for 4 seconds... Hold for 4... Exhale for 4... Hold empty for 4. Repeat once." },
+      { title: "The 5-4-3-2-1 Method", text: "Name 5 things you can see around you right now, out loud or in your head." },
+      { title: "Physical Release", text: "Clench your fists as hard as you can for 5 seconds, then release them completely. Let your shoulders drop." },
+      { title: "The Horizon Shift", text: "Stand up, stretch your hands high above your head, and look out of the nearest window for 15 seconds." }
+    ];
+
+    // --- STATE MANAGEMENT ---
+    let state = {
+      streak: 0,
+      totalCompleted: 0,
+      completedHistory: [],
+      currentTask: null,
+      currentTaskCompleted: false,
+      currentTaskCheckedSteps: [],
+      lastTaskAssignedDate: null,
+      lastTaskCompletedDate: null,
+      sosStepIndex: 0
+    };
+
+    // --- DOM ELEMENTS ---
+    const navStreak = document.getElementById('navStreak');
+    const streakCount = document.getElementById('streakCount');
+    const statStreak = document.getElementById('statStreak');
+    const statTotal = document.getElementById('statTotal');
+    const statLevel = document.getElementById('statLevel');
+    
+    const mainTaskCard = document.getElementById('mainTaskCard');
+    const activeTaskView = document.getElementById('activeTaskView');
+    const completedTaskView = document.getElementById('completedTaskView');
+    
+    const taskCategory = document.getElementById('taskCategory');
+    const taskTitle = document.getElementById('taskTitle');
+    const taskDesc = document.getElementById('taskDesc');
+    const subtasksList = document.getElementById('subtasksList');
+    const completeTaskBtn = document.getElementById('completeTaskBtn');
+    const reflectionText = document.getElementById('reflectionText');
+    const saveReflectionBtn = document.getElementById('saveReflectionBtn');
+    
+    const countdownTimer = document.getElementById('countdownTimer');
+    const countdownTimerCompleted = document.getElementById('countdownTimerCompleted');
+    
+    const historyList = document.getElementById('historyList');
+    const historyCount = document.getElementById('historyCount');
+    
+    const suggestionForm = document.getElementById('suggestionForm');
+    const devBypassBtn = document.getElementById('devBypassBtn');
+    
+    // SOS Modal Elements
+    const sosTrigger = document.getElementById('sosTrigger');
+    const sosModal = document.getElementById('sosModal');
+    const sosClose = document.getElementById('sosClose');
+    const sosStepTitle = document.getElementById('sosStepTitle');
+    const sosInstruction = document.getElementById('sosInstruction');
+    const sosNextBtn = document.getElementById('sosNextBtn');
+    const sosActionDoneBtn = document.getElementById('sosActionDoneBtn');
+    
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initDailyTask();
+      updateDashboard();
+      startCountdown();
+      setupEventListeners();
+    });
+
+    // --- LOCAL STORAGE ---
+    function loadState() {
+      const savedState = localStorage.getItem('scroll_less_state');
+      if (savedState) {
+        state = JSON.parse(savedState);
+      } else {
+        // Pre-populate realistic historical items on first load
+        state.streak = 3;
+        state.totalCompleted = 3;
+        state.completedHistory = [
+          {
+            id: 101,
+            title: "The Out-of-Sight Challenge",
+            category: "Digital Cleanse",
+            date: getPastDateString(2),
+            reflection: "Left my phone in the kitchen while doing laundry. Felt incredibly quiet and peaceful."
+          },
+          {
+            id: 102,
+            title: "The Hydration Ritual",
+            category: "Physical Reset",
+            date: getPastDateString(1),
+            reflection: "Actually tasted the coldness of the water instead of gulping it while reading Twitter."
+          },
+          {
+            id: 103,
+            title: "The 20-20-20 Vision Reset",
+            category: "Physical Reset",
+            date: getPastDateString(0),
+            reflection: "My eyes felt much less dry. Realized I was staring at a screen for 4 hours straight."
+          }
+        ];
+        state.lastTaskCompletedDate = getPastDateString(0);
+        state.lastTaskAssignedDate = getPastDateString(0);
+        
+        // Select initial task
+        state.currentTask = TASK_POOL[4]; // Hydration Ritual for today
+        state.currentTaskCompleted = false;
+        state.currentTaskCheckedSteps = [];
+        
+        saveState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('scroll_less_state', JSON.stringify(state));
+    }
+
+    // --- DAILY TASK CONTROLLER ---
+    function initDailyTask() {
+      const todayString = getTodayDateString();
+      
+      // If it's a brand new day, assign a new task
+      if (state.lastTaskAssignedDate !== todayString) {
+        // Select a task that isn't the current one if possible
+        let availableTasks = TASK_POOL;
+        if (state.currentTask) {
+          availableTasks = TASK_POOL.filter(t => t.id !== state.currentTask.id);
+        }
+        const randomIndex = Math.floor(Math.random() * availableTasks.length);
+        
+        state.currentTask = availableTasks[randomIndex];
+        state.currentTaskCompleted = false;
+        state.currentTaskCheckedSteps = [];
+        state.lastTaskAssignedDate = todayString;
+        saveState();
+      }
+
+      renderTask();
+    }
+
+    function renderTask() {
+      if (!state.currentTask) return;
+
+      taskCategory.textContent = state.currentTask.category;
+      taskTitle.textContent = state.currentTask.title;
+      taskDesc.textContent = state.currentTask.desc;
+
+      // Render Subtasks
+      subtasksList.innerHTML = '';
+      state.currentTask.subtasks.forEach((step, index) => {
+        const isChecked = state.currentTaskCheckedSteps.includes(index);
+        
+        const item = document.createElement('div');
+        item.className = `subtask-item ${isChecked ? 'completed' : ''}`;
+        item.setAttribute('data-index', index);
+        
+        item.innerHTML = `
+          <div class="subtask-checkbox">
+            ${isChecked ? '<i class="fa-solid fa-check"></i>' : ''}
+          </div>
+          <span class="subtask-text">${step}</span>
+        `;
+        
+        item.addEventListener('click', () => toggleSubtask(index));
+        subtasksList.appendChild(item);
+      });
+
+      // Switch View based on completion
+      if (state.currentTaskCompleted) {
+        activeTaskView.style.display = 'none';
+        completedTaskView.style.display = 'block';
+        
+        // Check if reflection is already saved
+        const todayString = getTodayDateString();
+        const historyItem = state.completedHistory.find(h => h.date === todayString && h.title === state.currentTask.title);
+        if (historyItem && historyItem.reflection) {
+          reflectionText.value = historyItem.reflection;
+          reflectionText.disabled = true;
+          saveReflectionBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Reflection Saved`;
+          saveReflectionBtn.disabled = true;
+          saveReflectionBtn.classList.add('btn-ghost');
+        } else {
+          reflectionText.value = '';
+          reflectionText.disabled = false;
+          saveReflectionBtn.innerHTML = `<i class="fa-solid fa-bookmark"></i> Save & Lock Reflection`;
+          saveReflectionBtn.disabled = false;
+          saveReflectionBtn.classList.remove('btn-ghost');
+        }
+      } else {
+        activeTaskView.style.display = 'block';
+        completedTaskView.style.display = 'none';
+        checkCompletionEligibility();
+      }
+    }
+
+    function toggleSubtask(index) {
+      if (state.currentTaskCompleted) return;
+
+      const stepIndex = state.currentTaskCheckedSteps.indexOf(index);
+      if (stepIndex > -1) {
+        state.currentTaskCheckedSteps.splice(stepIndex, 1);
+      } else {
+        state.currentTaskCheckedSteps.push(index);
+      }
+      
+      saveState();
+      renderTask();
+    }
+
+    function checkCompletionEligibility() {
+      const allChecked = state.currentTaskCheckedSteps.length === state.currentTask.subtasks.length;
+      completeTaskBtn.disabled = !allChecked;
+    }
+
+    // --- STREAK & LEVEL CALCULATOR ---
+    function calculateStreak() {
+      // Basic consecutive days calculation
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      
+      // Sort history desc
+      const sortedHistory = [...state.completedHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
+      if (sortedHistory.length === 0) {
+        state.streak = 0;
+        return;
+      }
+
+      let currentStreak = 0;
+      let checkDate = today;
+
+      // If they haven't completed today's task yet, check if they completed yesterday's
+      const completedToday = sortedHistory.some(h => h.date === getTodayDateString());
+      if (!completedToday) {
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        checkDate = yesterday;
+      }
+
+      for (let i = 0; i < sortedHistory.length; i++) {
+        const itemDateStr = sortedHistory[i].date;
+        const checkDateStr = formatDateString(checkDate);
+
+        if (itemDateStr === checkDateStr) {
+          currentStreak++;
+          checkDate.setDate(checkDate.getDate() - 1); // move back 1 day
+        } else {
+          break;
+        }
+      }
+
+      state.streak = currentStreak;
+    }
+
+    function getMindfulnessLevel(total) {
+      if (total >= 15) return "Zen Master 🧘";
+      if (total >= 10) return "Mindfulness Mentor 🧠";
+      if (total >= 5) return "Scroll Conqueror 🛡️";
+      if (total >= 2) return "Awareness Initiate 🌱";
+      return "Scroll Novice 📱";
+    }
+
+    // --- DASHBOARD UPDATES ---
+    function updateDashboard() {
+      calculateStreak();
+      
+      // Nav Stats
+      streakCount.textContent = state.streak;
+      
+      // Stats Panel
+      statStreak.textContent = `${state.streak} Day${state.streak !== 1 ? 's' : ''}`;
+      statTotal.textContent = `${state.totalCompleted} Task${state.totalCompleted !== 1 ? 's' : ''}`;
+      statLevel.textContent = getMindfulnessLevel(state.totalCompleted);
+
+      // Render History
+      historyList.innerHTML = '';
+      historyCount.textContent = `${state.completedHistory.length} entry${state.completedHistory.length !== 1 ? 'ies' : ''}`;
+
+      if (state.completedHistory.length === 0) {
+        historyList.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-solid fa-calendar-xmark"></i>
+            <p>Your history log is currently empty. Complete today's task to begin your journey!</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Render history items sorted by date descending
+      const sorted = [...state.completedHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
+      
+      sorted.forEach(item => {
+        const historyCard = document.createElement('div');
+        historyCard.className = 'history-item';
+        historyCard.innerHTML = `
+          <div class="history-meta">
+            <span class="history-date">${formatDisplayDate(item.date)}</span>
+            <span class="history-category">${item.category}</span>
+          </div>
+          <div class="history-title">${item.title}</div>
+          ${item.reflection ? `<div class="history-reflection">"${item.reflection}"</div>` : ''}
+        `;
+        historyList.appendChild(historyCard);
+      });
+    }
+
+    // --- TIMERS ---
+    function startCountdown() {
+      function updateTimers() {
+        const now = new Date();
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(0, 0, 0, 0);
+
+        const diff = tomorrow - now;
+        
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+        const formattedTime = `${padZero(hours)}:${padZero(minutes)}:${padZero(seconds)}`;
+        
+        countdownTimer.textContent = formattedTime;
+        countdownTimerCompleted.textContent = formattedTime;
+      }
+
+      updateTimers();
+      setInterval(updateTimers, 1000);
+    }
+
+    // --- INTERACTIVE SOS SYSTEM ---
+    function openSOSModal() {
+      state.sosStepIndex = 0;
+      updateSOSStep();
+      sosModal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeSOSModal() {
+      sosModal.style.display = 'none';
+      document.body.style.overflow = 'auto';
+    }
+
+    function updateSOSStep() {
+      const step = SOS_STEPS[state.sosStepIndex];
+      sosStepTitle.textContent = `Step ${state.sosStepIndex + 1}: ${step.title}`;
+      sosInstruction.textContent = step.text;
+
+      if (state.sosStepIndex === SOS_STEPS.length - 1) {
+        sosNextBtn.style.display = 'none';
+      } else {
+        sosNextBtn.style.display = 'inline-flex';
+      }
+    }
+
+    // --- TOAST NOTIFICATIONS ---
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    // --- EVENT LISTENERS ---
+    function setupEventListeners() {
+      // Complete Task Button Click
+      completeTaskBtn.addEventListener('click', () => {
+        if (state.currentTaskCompleted) return;
+
+        state.currentTaskCompleted = true;
+        state.totalCompleted++;
+        
+        // Add to history if not already there
+        const todayString = getTodayDateString();
+        const exists = state.completedHistory.some(h => h.date === todayString && h.title === state.currentTask.title);
+        
+        if (!exists) {
+          state.completedHistory.push({
+            id: Date.now(),
+            title: state.currentTask.title,
+            category: state.currentTask.category,
+            date: todayString,
+            reflection: ""
+          });
+        }
+
+        state.lastTaskCompletedDate = todayString;
+        saveState();
+        renderTask();
+        updateDashboard();
+        showToast("Brilliant! Task completed successfully 🎉");
+      });
+
+      // Save Reflection Button Click
+      saveReflectionBtn.addEventListener('click', () => {
+        const todayString = getTodayDateString();
+        const reflectionVal = reflectionText.value.trim();
+        
+        // Update reflection in state history
+        const index = state.completedHistory.findIndex(h => h.date === todayString && h.title === state.currentTask.title);
+        if (index > -1) {
+          state.completedHistory[index].reflection = reflectionVal;
+          saveState();
+          updateDashboard();
+          renderTask();
+          showToast("Reflection locked. Journey logged! 🔒");
+        }
+      });
+
+      // Suggestion Form Submit (Interactive Validation)
+      suggestionForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const title = document.getElementById('suggestTitle').value.trim();
+        const category = document.getElementById('suggestCategory').value;
+        const desc = document.getElementById('suggestDesc').value.trim();
+
+        if (!title || !desc) {
+          showToast("Please fill in all form fields!");
+          return;
+        }
+
+        // Simulate submission success (saving to a simulated community submissions stack)
+        showToast("Suggestion submitted to community review! Thank you 🌟");
+        suggestionForm.reset();
+      });
+
+      // SOS System Event Listeners
+      sosTrigger.addEventListener('click', openSOSModal);
+      sosClose.addEventListener('click', closeSOSModal);
+      
+      sosNextBtn.addEventListener('click', () => {
+        if (state.sosStepIndex < SOS_STEPS.length - 1) {
+          state.sosStepIndex++;
+          updateSOSStep();
+        }
+      });
+
+      sosActionDoneBtn.addEventListener('click', () => {
+        closeSOSModal();
+        showToast("Great choice. Place your phone face down now 🧘");
+      });
+
+      // Dev Mode Bypass (Simulate Tomorrow)
+      devBypassBtn.addEventListener('click', () => {
+        // Mock a different day
+        const mockTomorrow = new Date();
+        mockTomorrow.setDate(mockTomorrow.getDate() + 1);
+        const nextDayStr = formatDateString(mockTomorrow);
+        
+        // Rotate current task randomly
+        const remainingTasks = TASK_POOL.filter(t => t.id !== state.currentTask.id);
+        const nextTask = remainingTasks[Math.floor(Math.random() * remainingTasks.length)];
+        
+        state.currentTask = nextTask;
+        state.currentTaskCompleted = false;
+        state.currentTaskCheckedSteps = [];
+        state.lastTaskAssignedDate = nextDayStr; // force assign date forward
+        
+        saveState();
+        renderTask();
+        updateDashboard();
+        showToast("Dev Tool: Advanced to next simulated daily mission!");
+      });
+    }
+
+    // --- HELPER FUNCTIONS ---
+    function getTodayDateString() {
+      return formatDateString(new Date());
+    }
+
+    function getPastDateString(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return formatDateString(d);
+    }
+
+    function formatDateString(date) {
+      const year = date.getFullYear();
+      const month = padZero(date.getMonth() + 1);
+      const day = padZero(date.getDate());
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      const parts = dateStr.split('-');
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function padZero(num) {
+      return num < 10 ? `0${num}` : num;
+    }
+  </script>
+</body>
+</html>
